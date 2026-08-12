@@ -1,0 +1,45 @@
+# Fly.io deploy for X Decoy.
+#
+# Why Fly and not a Hugging Face Space: hosting a Docker Space needs a PRO
+# subscription (the create API answers 402 on a free account). Fly runs the
+# same container the Space would have run, so deploy/huggingface/Dockerfile
+# is reused verbatim rather than forked.
+#
+# This config is NOT deployed from the repo root. It expects the tree that
+# deploy/huggingface/stage.sh produces, which certifies the prebaked decoy
+# mp4s, enforces the media gates, and writes artifacts/media_manifest.json.
+# Run deploy/fly/deploy.sh so those gates always run.
+
+app = "x-decoy"
+primary_region = "sjc"
+
+[build]
+  # Path is relative to the staged tree, where stage.sh drops the Dockerfile
+  # at the root. All ARCADE_* runtime defaults are set in that Dockerfile, so
+  # they are deliberately not duplicated here.
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 7860
+  force_https = true
+
+  # This app cannot be treated as stateless. Rooms live in the ROOMS dict in
+  # server/app.py, and rounds are driven by asyncio timers inside the same
+  # process, so a machine that stops mid-match takes the match with it.
+  auto_stop_machines = 'off'
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    # Players hold an open websocket for the length of a match, so the useful
+    # unit is concurrent connections, not requests per second.
+    type = "connections"
+    soft_limit = 200
+    hard_limit = 250
+
+[[vm]]
+  size = "shared-cpu-1x"
+  # 67 MB of prebaked media is served off the image, not held in memory; this
+  # is headroom for the Python process and its per-connection buffers.
+  memory = "512mb"
+  cpus = 1

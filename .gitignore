@@ -7,3 +7,6 @@ node_modules/
 .DS_Store
 artifacts/media/*.mp4
 .env
+
+# Staged deploy tree produced by deploy/fly/deploy.sh --stage-only
+.fly-staged/
