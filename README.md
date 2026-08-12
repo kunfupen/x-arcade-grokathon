@@ -1,5 +1,7 @@
 # X Arcade
 
+Built for the Grokathon hackathon.
+
 A retro arcade cabinet for X. The first cartridge is Decoy: a real post, five
 replies, four written by real people and one written by Grok. Spot the machine
 in thirty seconds.
