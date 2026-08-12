@@ -8,6 +8,13 @@ The stage demo runs fully offline. Rounds, host voice lines, and the share
 card are pre-built assets committed to the repo. Live mode is an enhancement
 that turns on real xAI calls.
 
+**Play it: https://x-decoy.onrender.com**
+
+Grab a second device (or a second browser tab), enter the same room code on
+both, and the match starts as soon as the second player joins. The host sleeps
+after 15 minutes of no traffic and takes about a minute to wake, so give it a
+moment on the first load — once a match is running it stays awake.
+
 ## Quick start
 
 ```sh
@@ -49,14 +56,20 @@ Optional: `ARCADE_RECORD=1` writes fixtures while calling the API (useful for re
 
 ## Deploying your own
 
-Two placeholders are left in the docs on purpose. `github.com/arunshar/x-arcade-grokathon`
-is wherever you push this, and `YOUR-SPACE.hf.space` is wherever you host it.
-`deploy/huggingface/` holds a Dockerfile and a staging script for a Hugging
-Face Space, which runs the app in demo mode with no secrets attached.
+This copy is hosted on Render at https://x-decoy.onrender.com. Three deploy
+paths are committed, and which one you want comes down to what you'll pay:
 
-Note the two ports. `run.sh` serves on 8787 for local development. The Space
-Dockerfile serves on 7860, because that is the port a Hugging Face Space
-expects.
+| Path | Cost | Notes |
+| --- | --- | --- |
+| [`render.yaml`](render.yaml) + [`deploy/render/`](deploy/render/) | free | What the live demo runs on. Sleeps after 15 min idle, ~1 min to wake. |
+| [`deploy/fly/`](deploy/fly/) | ~$3–4/mo | Always on, no cold start. No free allowance, only a one-time trial credit. |
+| [`deploy/huggingface/`](deploy/huggingface/) | needs PRO | A Docker Space returns 402 on a free account. |
+
+All three run the app in demo mode with no secrets attached.
+
+Note the ports. `run.sh` serves on 8787 for local development, the Hugging Face
+Dockerfile serves on 7860 because that is what a Space expects, and Render
+assigns the port at runtime via `$PORT`.
 
 ### Phone + laptop demo (same Wi‑Fi)
 
