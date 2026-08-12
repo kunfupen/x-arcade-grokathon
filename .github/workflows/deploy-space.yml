@@ -16,6 +16,12 @@ concurrency:
   group: deploy-space
   cancel-in-progress: false
 
+# One place to change if the Space ever moves. SPACE_HOST is the subdomain
+# form HF derives from the id: owner and name lowercased, "/" becomes "-".
+env:
+  SPACE_ID: kunfupen/x-decoy
+  SPACE_HOST: kunfupen-x-decoy.hf.space
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -53,6 +59,32 @@ jobs:
           fi
           echo "secret scan clean"
 
+      # upload_folder does not create a missing repo, so the first deploy
+      # needs this. exist_ok makes every later run a no-op.
+      - name: Ensure the Space exists
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+
+          token = os.environ.get("HF_TOKEN")
+          if not token:
+              raise SystemExit("HF_TOKEN secret is not set on this repository")
+
+          repo_id = os.environ["SPACE_ID"]
+          url = HfApi(token=token).create_repo(
+              repo_id=repo_id,
+              repo_type="space",
+              # The staged tree ships a Dockerfile; anything else would ignore it.
+              space_sdk="docker",
+              private=False,
+              exist_ok=True,
+          )
+          print("space ready:", url)
+          PY
+
       - name: Upload to the Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -72,7 +104,7 @@ jobs:
           reason = os.environ.get("DEPLOY_REASON") or "Manual deploy from main"
           url = HfApi(token=token).upload_folder(
               folder_path="/tmp/space",
-              repo_id="Arun0808/x-arcade",
+              repo_id=os.environ["SPACE_ID"],
               repo_type="space",
               commit_message=reason,
               # Mirror, don't accumulate: files deleted from the staged tree
@@ -99,11 +131,16 @@ jobs:
           from huggingface_hub import HfApi
 
           api = HfApi(token=os.environ["HF_TOKEN"])
-          for attempt in range(60):
-              stage = api.get_space_runtime("Arun0808/x-arcade").stage
+          # A first deploy builds the Docker image from scratch, which is a lot
+          # slower than the incremental rebuilds later runs get.
+          for attempt in range(150):
+              stage = api.get_space_runtime(os.environ["SPACE_ID"]).stage
               if stage == "RUNNING":
                   print(f"space RUNNING after ~{attempt * 10}s")
                   break
+              # Don't burn 25 minutes waiting on a build that already failed.
+              if stage in {"BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR"}:
+                  raise SystemExit(f"space failed to start: {stage} (see the Space's build logs)")
               print(f"  {stage} ...")
               time.sleep(10)
           else:
@@ -112,15 +149,15 @@ jobs:
 
       - name: Smoke test the live Space
         run: |
-          code=$(curl -s -L -m 30 -o /dev/null -w '%{http_code}' https://arun0808-x-arcade.hf.space/)
+          code=$(curl -s -L -m 30 -o /dev/null -w '%{http_code}' "https://$SPACE_HOST/")
           echo "GET / -> $code"
           [ "$code" = "200" ] || exit 1
-          curl -s -L -m 30 https://arun0808-x-arcade.hf.space/health
+          curl -s -L -m 30 "https://$SPACE_HOST/health"
           echo
           # Media must be reachable (not 404) after deploy.
           python3 - <<'PY'
-          import json, urllib.request
-          base = "https://arun0808-x-arcade.hf.space"
+          import json, os, urllib.request
+          base = "https://" + os.environ["SPACE_HOST"]
           health = json.load(urllib.request.urlopen(base + "/health", timeout=30))
           ready = int(health.get("decoy_media_ready") or 0)
           print("decoy_media_ready", ready)

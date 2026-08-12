@@ -7,7 +7,7 @@
 #   scripts/space_mode_check.sh demo     exit 0 only if fully demo
 set -u
 
-BASE="https://arun0808-x-arcade.hf.space"
+BASE="${SPACE_BASE_URL:-https://kunfupen-x-decoy.hf.space}"
 WANT="${1:-report}"
 
 health=$(curl -s -L -m 25 "$BASE/health")
