@@ -1,0 +1,31 @@
+# Keep the build context small. The repo is ~183 MB, but ~101 MB of that is
+# .git and another ~15 MB is decks and papers that never reach the image.
+# Nothing listed here is referenced by deploy/render/Dockerfile.
+
+.git
+.gitignore
+.venv
+.env
+*.env
+
+# Staging/tooling scratch, never part of a build.
+.fly-staged
+.claude-flow
+.DS_Store
+**/__pycache__
+**/*.pyc
+
+# Record/replay of xAI calls — live mode only, and live mode on a public demo
+# would need a key this image deliberately does not carry.
+fixtures/
+
+# Docs, decks, and research that are not runtime assets.
+paper/
+artifacts/
+*.pdf
+*.pptx
+X_Arcade_deck_portable.html
+*.md
+
+# Operator scripts run from a checkout, not from inside the container.
+scripts/

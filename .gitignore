@@ -10,3 +10,6 @@ artifacts/media/*.mp4
 
 # Staged deploy tree produced by deploy/fly/deploy.sh --stage-only
 .fly-staged/
+
+# Session tooling scratch, never part of the app.
+.claude-flow/
